@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WA Debt Tracker Bot</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 40px 32px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .logo {
+      font-size: 48px;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #f1f5f9;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 24px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .status-badge .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-ready { background: #064e3b; color: #6ee7b7; border: 1px solid #065f46; }
+    .status-ready .dot { background: #34d399; }
+
+    .status-waiting { background: #78350f; color: #fcd34d; border: 1px solid #92400e; }
+    .status-waiting .dot { background: #fbbf24; }
+
+    .status-starting { background: #1e3a5f; color: #93c5fd; border: 1px solid #1e40af; }
+    .status-starting .dot { background: #60a5fa; }
+
+    .status-disconnected { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
+    .status-disconnected .dot { background: #f87171; }
+
+    .qr-container {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      display: inline-block;
+      margin: 16px 0;
+    }
+
+    .qr-container img {
+      width: 280px;
+      height: 280px;
+      display: block;
+    }
+
+    .instructions {
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.6;
+      margin-top: 16px;
+    }
+
+    .instructions strong {
+      color: #e2e8f0;
+    }
+
+    .info-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+
+    .info-row .label { color: #94a3b8; }
+    .info-row .value { color: #e2e8f0; font-weight: 500; }
+
+    .commands-section {
+      margin-top: 24px;
+      text-align: left;
+    }
+
+    .commands-section h3 {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .command-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .command-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .command-item code {
+      color: #67e8f9;
+      font-family: 'Fira Code', monospace;
+    }
+
+    .command-item .desc {
+      color: #64748b;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .refresh-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="logo">💰</div>
+      <h1>WA Debt Tracker Bot</h1>
+      <p class="subtitle">Bot pencatatan hutang piutang WhatsApp</p>
+
+      <!-- Status Badge -->
+      <div id="statusBadge" class="status-badge status-starting">
+        <span class="dot"></span>
+        <span id="statusText">Memulai...</span>
+      </div>
+
+      <!-- QR Code Section -->
+      <div id="qrSection" class="hidden">
+        <div class="qr-container">
+          <img id="qrImage" src="" alt="QR Code">
+        </div>
+        <div class="instructions">
+          <strong>Cara scan:</strong><br>
+          WhatsApp → Menu (⋮) → Linked Devices → Link a Device
+        </div>
+      </div>
+
+      <!-- Connected Section -->
+      <div id="connectedSection" class="hidden">
+        <div class="info-box">
+          <div class="info-row">
+            <span class="label">Akun</span>
+            <span class="value" id="botUser">-</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Uptime</span>
+            <span class="value" id="botUptime">-</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Memory</span>
+            <span class="value" id="botMemory">-</span>
+          </div>
+        </div>
+
+        <div class="commands-section">
+          <h3>Perintah Bot</h3>
+          <div class="command-list">
+            <div class="command-item">
+              <code>!bayar</code>
+              <div class="desc">Catat pengeluaran</div>
+            </div>
+            <div class="command-item">
+              <code>!transfer</code>
+              <div class="desc">Bayar hutang</div>
+            </div>
+            <div class="command-item">
+              <code>!cek</code>
+              <div class="desc">Lihat semua hutang</div>
+            </div>
+            <div class="command-item">
+              <code>!saya</code>
+              <div class="desc">Hutang pribadi</div>
+            </div>
+            <div class="command-item">
+              <code>!ringkas</code>
+              <div class="desc">Simplifikasi</div>
+            </div>
+            <div class="command-item">
+              <code>!riwayat</code>
+              <div class="desc">History transaksi</div>
+            </div>
+            <div class="command-item">
+              <code>!rank</code>
+              <div class="desc">Ranking hutang</div>
+            </div>
+            <div class="command-item">
+              <code>!help</code>
+              <div class="desc">Bantuan lengkap</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Starting Section -->
+      <div id="startingSection">
+        <p class="instructions">Bot sedang memulai koneksi ke WhatsApp...</p>
+      </div>
+
+      <p class="refresh-note">Auto-refresh setiap 5 detik</p>
+    </div>
+  </div>
+
+  <script>
+    function formatUptime(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = Math.floor(seconds % 60);
+      if (h > 0) return `${h}j ${m}m ${s}s`;
+      if (m > 0) return `${m}m ${s}s`;
+      return `${s}s`;
+    }
+
+    function formatBytes(bytes) {
+      return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    async function updateStatus() {
+      try {
+        const [statusRes, qrRes] = await Promise.all([
+          fetch('/api/status'),
+          fetch('/api/qr'),
+        ]);
+
+        const status = await statusRes.json();
+        const qrData = await qrRes.json();
+
+        const badge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        const qrSection = document.getElementById('qrSection');
+        const connectedSection = document.getElementById('connectedSection');
+        const startingSection = document.getElementById('startingSection');
+
+        // Hide all sections
+        qrSection.classList.add('hidden');
+        connectedSection.classList.add('hidden');
+        startingSection.classList.add('hidden');
+
+        // Update based on status
+        badge.className = 'status-badge';
+
+        if (status.status === 'ready') {
+          badge.classList.add('status-ready');
+          statusText.textContent = 'Bot Aktif';
+          connectedSection.classList.remove('hidden');
+          document.getElementById('botUser').textContent = status.user || '-';
+          document.getElementById('botUptime').textContent = formatUptime(status.uptime);
+          document.getElementById('botMemory').textContent = formatBytes(status.memory.rss);
+        } else if (status.status === 'connected') {
+          badge.classList.add('status-starting');
+          statusText.textContent = 'Warming up...';
+          startingSection.classList.remove('hidden');
+        } else if (status.status === 'waiting_scan' && qrData.available) {
+          badge.classList.add('status-waiting');
+          statusText.textContent = 'Scan QR Code';
+          qrSection.classList.remove('hidden');
+          document.getElementById('qrImage').src = qrData.qr;
+        } else if (status.status === 'disconnected' || status.status === 'reconnecting') {
+          badge.classList.add('status-disconnected');
+          statusText.textContent = status.status === 'reconnecting' ? 'Reconnecting...' : 'Disconnected';
+          startingSection.classList.remove('hidden');
+        } else {
+          badge.classList.add('status-starting');
+          statusText.textContent = 'Memulai...';
+          startingSection.classList.remove('hidden');
+        }
+      } catch (e) {
+        // Server might be restarting
+      }
+    }
+
+    // Initial load
+    updateStatus();
+
+    // Auto refresh every 5 seconds
+    setInterval(updateStatus, 5000);
+  </script>
+</body>
+</html>

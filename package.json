@@ -1,0 +1,36 @@
+{
+  "name": "wa-debt-tracker-bot",
+  "version": "2.0.0",
+  "description": "WhatsApp Bot untuk pencatatan hutang piutang - Node.js Web App",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "debt",
+    "tracker",
+    "hutang"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oxyyyready/wa-debt-bot.git"
+  },
+  "dependencies": {
+    "baileys": "^7.0.0-rc.9",
+    "better-sqlite3": "^12.9.0",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.2",
+    "pino": "^10.3.1",
+    "qrcode": "^1.5.4",
+    "wa-sticker-formatter": "^4.4.4"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
